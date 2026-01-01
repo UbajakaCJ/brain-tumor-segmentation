@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroScan AI - Brain Tumor Segmentation</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0A0F1C;
+            color: #E2E8F0;
+            min-height: 100vh;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 40px;
+        }
+        .logo {
+            width: 48px; height: 48px;
+            background: linear-gradient(135deg, rgba(59,130,246,0.3), rgba(139,92,246,0.3));
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px;
+        }
+        .title { font-size: 24px; font-weight: 600; }
+        .subtitle { font-size: 13px; color: #64748B; }
+        
+        /* Upload Area */
+        .upload-section { max-width: 500px; margin: 0 auto; text-align: center; }
+        .drop-zone {
+            border: 2px dashed rgba(59,130,246,0.4);
+            border-radius: 16px;
+            padding: 60px 40px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: rgba(59,130,246,0.02);
+        }
+        .drop-zone:hover { border-color: rgba(59,130,246,0.7); background: rgba(59,130,246,0.05); }
+        .drop-zone.has-file { border-color: rgba(34,197,94,0.5); background: rgba(34,197,94,0.05); }
+        .upload-icon { font-size: 48px; margin-bottom: 16px; }
+        .upload-title { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+        .upload-subtitle { color: #94A3B8; margin-bottom: 8px; }
+        .upload-formats { color: #64748B; font-size: 13px; }
+        
+        /* Buttons */
+        .buttons { display: flex; gap: 12px; justify-content: center; margin-top: 24px; }
+        .btn {
+            display: flex; align-items: center; gap: 8px;
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #3B82F6, #8B5CF6);
+            color: white;
+            box-shadow: 0 4px 20px rgba(59,130,246,0.3);
+        }
+        .btn-primary:hover { transform: translateY(-1px); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-secondary {
+            background: rgba(255,255,255,0.05);
+            color: #94A3B8;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        /* File Info */
+        .file-info { margin-top: 16px; }
+        .file-name { font-weight: 500; color: #F1F5F9; }
+        .file-size { font-size: 13px; color: #64748B; }
+        
+        /* Error/Success Messages */
+        .message {
+            display: flex; align-items: center; gap: 10px;
+            padding: 14px 18px;
+            border-radius: 12px;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        .error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #F87171; }
+        .success { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); color: #4ADE80; }
+        
+        /* Results */
+        .results { display: none; }
+        .results.show { display: block; }
+        .results-grid { display: grid; grid-template-columns: 1fr 350px; gap: 24px; margin-top: 24px; }
+        @media (max-width: 900px) { .results-grid { grid-template-columns: 1fr; } }
+        
+        /* Viewer */
+        .viewer {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+        .viewer-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px;
+            background: rgba(0,0,0,0.2);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .tabs { display: flex; gap: 4px; }
+        .tab {
+            padding: 8px 16px;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            color: #94A3B8;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .tab.active { background: rgba(59,130,246,0.3); color: white; }
+        .image-container {
+            display: flex; align-items: center; justify-content: center;
+            min-height: 400px;
+            background: #000;
+            padding: 20px;
+        }
+        .image-container img { max-width: 100%; max-height: 450px; border-radius: 8px; }
+        
+        /* Stats Panel */
+        .stats-panel {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px;
+            padding: 24px;
+        }
+        .stats-title { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+        .stat-card {
+            padding: 16px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border-left: 4px solid;
+        }
+        .stat-name { font-size: 14px; color: #CBD5E1; margin-bottom: 4px; }
+        .stat-value { font-size: 28px; font-weight: 700; }
+        .stat-pixels { font-size: 12px; color: #64748B; }
+        
+        /* Legend */
+        .legend {
+            display: flex; gap: 24px; flex-wrap: wrap;
+            margin-top: 24px;
+            padding: 16px;
+            background: rgba(255,255,255,0.02);
+            border-radius: 12px;
+        }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #94A3B8; }
+        .legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 24px;
+            margin-top: 40px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            color: #64748B;
+            font-size: 13px;
+        }
+        .disclaimer { color: #475569; font-size: 12px; margin-top: 8px; }
+        
+        /* Loading */
+        .spinner { animation: spin 1s linear infinite; display: inline-block; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">🧠</div>
+            <div>
+                <h1 class="title">NeuroScan AI</h1>
+                <p class="subtitle">Brain Tumor Segmentation</p>
+            </div>
+        </header>
+        
+        <!-- Upload Section -->
+        <div id="uploadSection" class="upload-section">
+            <div id="dropZone" class="drop-zone">
+                <input type="file" id="fileInput" accept=".h5,.hdf5,.png,.jpg,.jpeg" style="display:none">
+                <div class="upload-icon">📤</div>
+                <h2 class="upload-title">Upload Brain MRI Scan</h2>
+                <p class="upload-subtitle">Drag and drop or click to select</p>
+                <p class="upload-formats">Supports: H5, PNG, JPG, JPEG</p>
+                <div id="fileInfo" class="file-info hidden">
+                    <p class="file-name" id="fileName"></p>
+                    <p class="file-size" id="fileSize"></p>
+                </div>
+            </div>
+            
+            <div id="buttons" class="buttons hidden">
+                <button class="btn btn-secondary" onclick="resetAll()">🔄 Reset</button>
+                <button id="analyzeBtn" class="btn btn-primary" onclick="analyzeImage()">
+                    <span id="btnText">⚡ Analyze Scan</span>
+                </button>
+            </div>
+            
+            <div id="errorMsg" class="message error hidden"></div>
+        </div>
+        
+        <!-- Results Section -->
+        <div id="resultsSection" class="results">
+            <div class="message success">✅ Analysis Complete</div>
+            
+            <div class="results-grid">
+                <!-- Image Viewer -->
+                <div class="viewer">
+                    <div class="viewer-header">
+                        <div class="tabs">
+                            <button class="tab active" onclick="setView('overlay')">Overlay</button>
+                            <button class="tab" onclick="setView('original')">Original</button>
+                            <button class="tab" onclick="setView('mask')">Mask</button>
+                        </div>
+                    </div>
+                    <div class="image-container">
+                        <img id="resultImage" src="" alt="Result">
+                    </div>
+                </div>
+                
+                <!-- Stats Panel -->
+                <div class="stats-panel">
+                    <h3 class="stats-title">Tumor Analysis</h3>
+                    <div id="statsContainer"></div>
+                    <div style="margin-top:24px">
+                        <button class="btn btn-primary" style="width:100%" onclick="downloadResult()">📥 Download Result</button>
+                        <button class="btn btn-secondary" style="width:100%;margin-top:10px" onclick="resetAll()">🔄 New Scan</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="legend">
+                <span style="color:#64748B;font-weight:500">Color Legend:</span>
+                <div class="legend-item"><div class="legend-dot" style="background:#EF4444"></div> Necrotic Core</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#22C55E"></div> Edema</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#3B82F6"></div> Enhancing Tumor</div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Powered by U-Net Deep Learning • BraTS 2020 Dataset</p>
+            <p class="disclaimer">⚠️ For research and educational purposes only. Not intended for clinical diagnosis.</p>
+        </footer>
+    </div>
+    
+    <script>
+        // Configuration
+        const API_URL = 'http://localhost:8000';
+        
+        // State
+        let selectedFile = null;
+        let resultData = null;
+        let currentView = 'overlay';
+        
+        // Elements
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const buttons = document.getElementById('buttons');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const btnText = document.getElementById('btnText');
+        const errorMsg = document.getElementById('errorMsg');
+        const uploadSection = document.getElementById('uploadSection');
+        const resultsSection = document.getElementById('resultsSection');
+        const resultImage = document.getElementById('resultImage');
+        const statsContainer = document.getElementById('statsContainer');
+        
+        // Event Listeners
+        dropZone.addEventListener('click', function() { fileInput.click(); });
+        dropZone.addEventListener('dragover', function(e) { e.preventDefault(); dropZone.style.borderColor = 'rgba(59,130,246,0.8)'; });
+        dropZone.addEventListener('dragleave', function() { dropZone.style.borderColor = ''; });
+        dropZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            dropZone.style.borderColor = '';
+            if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+        });
+        fileInput.addEventListener('change', function(e) {
+            if (e.target.files[0]) handleFile(e.target.files[0]);
+        });
+        
+        function handleFile(file) {
+            selectedFile = file;
+            fileName.textContent = file.name;
+            fileSize.textContent = (file.size / 1024).toFixed(1) + ' KB';
+            fileInfo.classList.remove('hidden');
+            buttons.classList.remove('hidden');
+            dropZone.classList.add('has-file');
+            errorMsg.classList.add('hidden');
+        }
+        
+        function analyzeImage() {
+            if (!selectedFile) return;
+            
+            // Show loading
+            analyzeBtn.disabled = true;
+            btnText.innerHTML = '<span class="spinner">⏳</span> Analyzing...';
+            errorMsg.classList.add('hidden');
+            
+            var formData = new FormData();
+            formData.append('file', selectedFile);
+            
+            fetch(API_URL + '/segment', {
+                method: 'POST',
+                body: formData
+            })
+            .then(function(response) {
+                if (!response.ok) {
+                    return response.json().then(function(err) {
+                        throw new Error(err.detail || 'Server error: ' + response.status);
+                    });
+                }
+                return response.json();
+            })
+            .then(function(data) {
+                resultData = data;
+                showResults();
+            })
+            .catch(function(err) {
+                var msg = err.message;
+                if (msg.indexOf('fetch') !== -1 || msg.indexOf('Failed') !== -1) {
+                    msg = 'Cannot connect to API at ' + API_URL + '. Is the backend running?';
+                }
+                errorMsg.textContent = '❌ ' + msg;
+                errorMsg.classList.remove('hidden');
+            })
+            .finally(function() {
+                analyzeBtn.disabled = false;
+                btnText.innerHTML = '⚡ Analyze Scan';
+            });
+        }
+        
+        function showResults() {
+            uploadSection.classList.add('hidden');
+            resultsSection.classList.add('show');
+            
+            // Set image
+            setView('overlay');
+            
+            // Build stats
+            var regions = resultData.tumor_regions;
+            var colors = { ncr: '#EF4444', ed: '#22C55E', et: '#3B82F6' };
+            var names = { ncr: 'Necrotic Core', ed: 'Edema', et: 'Enhancing Tumor' };
+            
+            var statsHTML = '';
+            ['ncr', 'ed', 'et'].forEach(function(key) {
+                if (regions[key]) {
+                    statsHTML += '<div class="stat-card" style="border-color:' + colors[key] + '">' +
+                        '<div class="stat-name">' + names[key] + '</div>' +
+                        '<div class="stat-value">' + regions[key].percentage.toFixed(2) + '%</div>' +
+                        '<div class="stat-pixels">' + regions[key].pixels.toLocaleString() + ' pixels</div>' +
+                        '</div>';
+                }
+            });
+            
+            if (regions.total) {
+                statsHTML += '<div class="stat-card" style="border-color:#8B5CF6;margin-top:20px;background:linear-gradient(135deg,rgba(59,130,246,0.1),rgba(139,92,246,0.1))">' +
+                    '<div class="stat-name">Total Tumor Volume</div>' +
+                    '<div class="stat-value">' + regions.total.percentage.toFixed(2) + '%</div>' +
+                    '<div class="stat-pixels">' + regions.total.pixels.toLocaleString() + ' total pixels</div>' +
+                    '</div>';
+            }
+            
+            statsContainer.innerHTML = statsHTML;
+        }
+        
+        function setView(view) {
+            currentView = view;
+            var images = {
+                overlay: resultData.overlay_image,
+                original: resultData.original_image,
+                mask: resultData.segmentation_mask
+            };
+            resultImage.src = 'data:image/png;base64,' + images[view];
+            
+            // Update tabs
+            var tabs = document.querySelectorAll('.tab');
+            for (var i = 0; i < tabs.length; i++) {
+                if (tabs[i].textContent.toLowerCase() === view) {
+                    tabs[i].classList.add('active');
+                } else {
+                    tabs[i].classList.remove('active');
+                }
+            }
+        }
+        
+        function downloadResult() {
+            if (!resultData) return;
+            var link = document.createElement('a');
+            link.href = 'data:image/png;base64,' + resultData.overlay_image;
+            link.download = 'segmentation_result.png';
+            link.click();
+        }
+        
+        function resetAll() {
+            selectedFile = null;
+            resultData = null;
+            fileInput.value = '';
+            fileInfo.classList.add('hidden');
+            buttons.classList.add('hidden');
+            dropZone.classList.remove('has-file');
+            errorMsg.classList.add('hidden');
+            uploadSection.classList.remove('hidden');
+            resultsSection.classList.remove('show');
+        }
+        
+        console.log('NeuroScan AI loaded successfully!');
+        console.log('API URL:', API_URL);
+    </script>
+</body>
+</html>
