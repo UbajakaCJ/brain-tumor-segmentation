@@ -1,1 +1,40 @@
-venv
+# Virtual Environments
+venv/
+env/
+ENV/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Model files
+*.pth
+*.pt
+*.h5
+*.ckpt
+checkpoints/
+
+# Data files
+*.nii
+*.nii.gz
+*.npy
+*.npz
+data/raw/
+data/processed/
+
+# OS
+.DS_Store
+Thumbs.db
